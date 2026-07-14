@@ -572,6 +572,49 @@ class ApiService {
       }
     }
   }
+
+  // Streaming twin of /chat/compare — yields interleaved SSE events for both
+  // the WITH-guard and WITHOUT-guard sides (see backend chat_compare_stream).
+  async *compareStream(message: string, images?: string[]): AsyncGenerator<{ kind: 'meta' | 'chunk' | 'side_done' | 'error' | 'done'; data: any }> {
+    const token = getToken();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const resp = await fetch(`${API_BASE}/chat/compare/stream`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ message, ...(images && images.length ? { images } : {}) }),
+    });
+    if (!resp.ok) {
+      const body = await resp.text();
+      let detail = body;
+      try { detail = JSON.parse(body).detail || body; } catch { /* keep raw body */ }
+      throw new Error(detail);
+    }
+    if (!resp.body) throw new Error('No streaming response body');
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buffer.indexOf('\n\n')) >= 0) {
+        const raw = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        const lines = raw.split('\n');
+        let event = 'message';
+        let data = '';
+        for (const line of lines) {
+          if (line.startsWith('event:')) event = line.slice(6).trim();
+          else if (line.startsWith('data:')) data += line.slice(5).trim();
+        }
+        let parsed: any = null;
+        try { parsed = data ? JSON.parse(data) : null; } catch { /* ignore */ }
+        yield { kind: event as any, data: parsed };
+      }
+    }
+  }
 }
 
 export const apiService = new ApiService();

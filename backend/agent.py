@@ -233,14 +233,17 @@ async def run_agent(req: AgentRequest, cfg: AppConfig, db: Session, *, persist: 
     # Step 3: Prepare messages for OpenAI
     messages = []
 
-    # Add system prompt
+    # System prompt + RAG context fold into ONE leading system message. Some
+    # gateways (e.g. the qwen gateway) reject a second system message with
+    # "System message must be at the beginning".
+    system_parts = []
     if cfg.system_prompt:
-        messages.append({"role": "system", "content": cfg.system_prompt})
-
-    # Add context if available
+        system_parts.append(cfg.system_prompt)
     if context:
         context_text = "\n\n".join([doc["text"] for doc in context])
-        messages.append({"role": "system", "content": f"Context information:\n{context_text}"})
+        system_parts.append(f"Context information:\n{context_text}")
+    if system_parts:
+        messages.append({"role": "system", "content": "\n\n".join(system_parts)})
 
     # Multi-turn: replay prior conversation turns (after system prompts, before current user message).
     if history:
