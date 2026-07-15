@@ -4,6 +4,7 @@ import { ChatMessage, LakeraResult, AppConfig, DemoPromptSuggestion } from '../t
 import { apiService } from '../services/api';
 import { useUI } from '../i18n/UIContext';
 import { guardrailShortLabel } from '../i18n/guardrailLabel';
+import { flowBus, signalFromLakera } from './flow/flowBus';
 
 interface ChatWidgetProps {
   onLakeraToggle?: (enabled: boolean) => void;
@@ -168,6 +169,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ onLakeraToggle, forceExpanded, 
     setInputMessage('');
     setPendingImages([]);
     setIsLoading(true);
+    flowBus.emit({}); // in-flight pulse for the Demo data-plane diagram
 
     try {
       if (streamMode) {
@@ -187,10 +189,12 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ onLakeraToggle, forceExpanded, 
               setLastLakeraResult(ev.data.lakera);
               setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, lakera: ev.data.lakera } : m));
             }
+            flowBus.emit(signalFromLakera(ev.data?.lakera));
           } else if (ev.kind === 'blocked') {
             const blockedTxt = 'This content has been moderated and found to be in breach of our security policies.';
             setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: blockedTxt, lakera: ev.data?.lakera } : m));
             if (ev.data?.lakera) setLastLakeraResult(ev.data.lakera);
+            flowBus.emit({ flagged: true, blocked: true });
             if (ev.data?.conversation_id) setConversationId(ev.data.conversation_id);
           } else if (ev.kind === 'error') {
             setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: `Stream error: ${ev.data?.message || ''}` } : m));
@@ -222,6 +226,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ onLakeraToggle, forceExpanded, 
       if (response.lakera) {
         setLastLakeraResult(response.lakera);
       }
+      flowBus.emit(signalFromLakera(response.lakera));
       }
     } catch (error) {
       console.error('Failed to send message:', error);

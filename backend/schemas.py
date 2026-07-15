@@ -71,6 +71,8 @@ class AppConfigResponse(AppConfigBase):
     webhook_url: Optional[str] = None
     provider_config_locked: bool = False
     disabled_providers: list = []
+    # Saved data-plane diagram layout (JSON object of node id -> {x, y}).
+    flow_layout: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -124,6 +126,9 @@ class AppConfigUpdate(AppConfigBase):
     # provider's ID is in this list it's excluded from runtime fan-out and
     # cannot be set as active.
     disabled_providers: Optional[list] = None
+    # Saved data-plane diagram layout (Overview tab). JSON object of node id ->
+    # {x, y}. Non-secret; not a provider field, so the demo lock never blocks it.
+    flow_layout: Optional[str] = None
 
 
 # Chat schemas

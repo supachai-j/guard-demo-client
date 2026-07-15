@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Download, Eye, EyeOff, ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Download, Eye, EyeOff, ChevronDown, ChevronRight, Menu, ShieldCheck } from 'lucide-react';
 import { AppConfig, AppConfigUpdate, ProviderInfo, GuardrailProviderInfo } from '../types';
 import { apiService } from '../services/api';
 import UploadDropzone from '../components/UploadDropzone';
@@ -11,16 +11,18 @@ import DemoPromptManager from '../components/DemoPromptManager';
 import UIToggles from '../components/UIToggles';
 import ThreatLab from '../components/ThreatLab';
 import Playground from '../components/Playground';
+import OverviewPanel from '../components/flow/OverviewPanel';
 import { useUI } from '../i18n/UIContext';
 import { useAuth } from '../auth/AuthContext';
 import { LogOut } from 'lucide-react';
 
-type TabType = 'setup' | 'branding' | 'llm' | 'rag' | 'rag-scanning' | 'tools' | 'security' | 'providers' | 'prompts' | 'threat-lab' | 'playground' | 'export';
+type TabType = 'overview' | 'setup' | 'branding' | 'llm' | 'rag' | 'rag-scanning' | 'tools' | 'security' | 'providers' | 'prompts' | 'threat-lab' | 'playground' | 'export';
 
 const AdminConsole: React.FC = () => {
   const { t } = useUI();
   const { user, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabType>('setup');
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
@@ -392,6 +394,7 @@ const AdminConsole: React.FC = () => {
   };
 
   const tabs: { id: TabType; label: string; notificationCount?: number }[] = [
+    { id: 'overview', label: t('tabOverview') },
     { id: 'setup', label: t('tabSetup') },
     { id: 'branding', label: t('tabBranding') },
     { id: 'llm', label: t('tabLLM') },
@@ -406,6 +409,17 @@ const AdminConsole: React.FC = () => {
     { id: 'export', label: t('tabExport') },
   ];
 
+  // Group the 12 flat tabs into a scannable sidebar. Groups reflect the SE's
+  // mental model: what they show, what powers the AI, what feeds it, and data.
+  const tabById = Object.fromEntries(tabs.map((tab) => [tab.id, tab])) as Record<TabType, typeof tabs[number]>;
+  const navGroups: { label: string; items: TabType[] }[] = [
+    { label: t('navGroupDemo'), items: ['overview', 'setup', 'branding', 'playground', 'threat-lab'] },
+    { label: t('navGroupAI'), items: ['providers', 'llm', 'security'] },
+    { label: t('navGroupKnowledge'), items: ['rag', 'rag-scanning', 'tools', 'prompts'] },
+    { label: t('navGroupData'), items: ['export'] },
+  ];
+  const activeTabLabel = tabById[activeTab]?.label ?? '';
+
   if (!config) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -415,82 +429,119 @@ const AdminConsole: React.FC = () => {
   }
 
   return (
-    <div className="admin-page min-h-screen bg-gray-50 dark:bg-slate-900">
-      {/* Header */}
-      <header className="bg-white dark:bg-slate-800 shadow-sm border-b border-gray-200 dark:border-slate-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <Link
-                to="/"
-                className="flex items-center space-x-2 text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>{t('backToDemo')}</span>
-              </Link>
-            </div>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100">{t('adminConsole')}</h1>
-            <div className="flex items-center gap-3">
-              <UIToggles />
-              {user && (
-                <div className="flex items-center gap-2 pl-3 border-l border-gray-200 dark:border-slate-600">
-                  <span className="text-xs text-gray-500 dark:text-slate-400">{user}</span>
-                  <button
-                    onClick={async () => { await logout(); window.location.href = '/login'; }}
-                    title="Log out"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700"
-                  >
-                    <LogOut className="w-3.5 h-3.5" /> Log out
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Message */}
-      {message && (
-        <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4`}>
-          <div className={`p-4 rounded-lg ${
-            message.type === 'success' 
-              ? 'bg-green-100 text-green-800 border border-green-200' 
-              : 'bg-red-100 text-red-800 border border-red-200'
-          }`}>
-            {message.text}
-          </div>
-        </div>
+    <div className="admin-page min-h-screen bg-canvas text-ink lg:flex">
+      {/* Mobile sidebar backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden
+        />
       )}
 
-      {/* Tabs */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        <div className="border-b border-gray-200 dark:border-slate-700">
-          <nav className="-mb-px flex space-x-8 overflow-x-auto">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`py-2 px-1 border-b-2 font-medium text-sm relative whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-primary-500 text-primary-600 dark:text-primary-400'
-                    : 'border-transparent text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 hover:border-gray-300 dark:hover:border-slate-600'
-                }`}
-              >
-                <span className="flex items-center space-x-2">
-                  <span>{tab.label}</span>
-                  {tab.notificationCount !== undefined && tab.notificationCount > 0 && (
-                    <span className="bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold">
-                      {tab.notificationCount}
-                    </span>
-                  )}
-                </span>
-              </button>
-            ))}
-          </nav>
+      {/* Sidebar — grouped navigation replaces the 12-tab scroll bar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-line bg-elevated transition-transform duration-200 lg:static lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex h-16 items-center gap-2 border-b border-line px-5">
+          <ShieldCheck className="h-5 w-5 text-primary-600" />
+          <span className="font-semibold text-ink">{t('adminConsole')}</span>
         </div>
+        <nav className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-5">
+          {navGroups.map((group) => (
+            <div key={group.label}>
+              <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                {group.label}
+              </p>
+              <div className="flex flex-col gap-0.5">
+                {group.items.map((id) => {
+                  const tab = tabById[id];
+                  if (!tab) return null;
+                  const active = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => { setActiveTab(id); setSidebarOpen(false); }}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                        active
+                          ? 'bg-primary-600 text-white shadow-sm'
+                          : 'text-ink-muted hover:bg-surface hover:text-ink'
+                      }`}
+                    >
+                      <span className="truncate">{tab.label}</span>
+                      {tab.notificationCount ? (
+                        <span className="flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-danger px-1 text-xs font-bold text-white">
+                          {tab.notificationCount}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+      </aside>
 
-        {/* Tab Content */}
-        <div className="mt-8">
+      {/* Main column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar */}
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-lg p-2 text-ink-muted hover:bg-elevated hover:text-ink lg:hidden"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('backToDemo')}</span>
+            </Link>
+            <span className="mx-1 hidden text-line-strong sm:inline">/</span>
+            <h1 className="truncate text-sm font-semibold text-ink">{activeTabLabel}</h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <UIToggles />
+            {user && (
+              <div className="flex items-center gap-2 border-l border-line pl-3">
+                <span className="hidden text-xs text-ink-muted sm:inline">{user}</span>
+                <button
+                  onClick={async () => { await logout(); window.location.href = '/login'; }}
+                  title="Log out"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
+                >
+                  <LogOut className="h-3.5 w-3.5" /> Log out
+                </button>
+              </div>
+            )}
+          </div>
+        </header>
+
+        {/* Message */}
+        {message && (
+          <div className="px-4 pt-4 sm:px-6 lg:px-8">
+            <div
+              className={`rounded-lg border px-4 py-3 text-sm ${
+                message.type === 'success'
+                  ? 'border-success/30 bg-success-bg text-success'
+                  : 'border-danger/30 bg-danger-bg text-danger'
+              }`}
+            >
+              {message.text}
+            </div>
+          </div>
+        )}
+
+        {/* Content */}
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
           {/* Provider Config Lock — visible across all tabs; toggle always
               available so the operator can lock before customer demo and
               unlock when the demo ends. */}
@@ -524,6 +575,14 @@ const AdminConsole: React.FC = () => {
               </div>
             )
           )}
+          {activeTab === 'overview' && config && (
+            <OverviewPanel
+              config={config}
+              onConfigUpdate={handleConfigUpdate}
+              onNavigate={(tab) => setActiveTab(tab as TabType)}
+            />
+          )}
+
           {activeTab === 'setup' && (
             <div className="space-y-6">
               <h2 className="text-lg font-semibold text-gray-900">Setup Instructions</h2>
@@ -1350,7 +1409,7 @@ const AdminConsole: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
+        </main>
       </div>
 
       {/* Generate Content Modal */}

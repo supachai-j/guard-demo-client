@@ -97,6 +97,11 @@ class AppConfig(Base):
     # health) and cannot be set as active. Keys stay saved — re-enable
     # doesn't require re-entry. JSON-encoded list of strings.
     disabled_providers = Column(JSON, default=list)
+    # Saved data-plane diagram layout for the Overview tab — a JSON object of
+    # node id -> {x, y} so a hand-arranged topology travels with the config
+    # (export/import, and the read-only Demo embed). Not a secret. null = use
+    # the built-in default layout.
+    flow_layout = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

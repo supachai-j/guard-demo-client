@@ -63,6 +63,8 @@ export interface AppConfig {
   webhook_url?: string;
   // Demo-safe lock — when true, provider config fields are read-only
   provider_config_locked?: boolean;
+  // Saved data-plane diagram layout (Overview tab): JSON string of node id -> {x, y}
+  flow_layout?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -130,6 +132,8 @@ export interface AppConfigUpdate {
   webhook_url?: string;
   // Demo-safe lock — toggle whether provider config CRUD is allowed
   provider_config_locked?: boolean;
+  // Saved data-plane diagram layout (Overview tab): JSON string of node id -> {x, y}
+  flow_layout?: string | null;
 }
 
 // Guardrail provider catalog (GET /api/guardrail-providers)
