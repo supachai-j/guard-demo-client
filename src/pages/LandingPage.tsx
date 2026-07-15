@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Settings, Shield, GitCompare } from 'lucide-react';
+import { Settings, ShieldCheck, ShieldOff, GitCompare, MessageSquare, ArrowRight, Lock } from 'lucide-react';
 import ChatWidget from '../components/ChatWidget';
 import LakeraOverlay from '../components/LakeraOverlay';
 import ScenarioSwitcher from '../components/ScenarioSwitcher';
@@ -52,157 +52,177 @@ const LandingPage: React.FC = () => {
 
   if (!config) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-canvas">
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-line border-t-primary-600"></div>
       </div>
     );
   }
 
+  const providerLabel = guardrailShortLabel(config?.guardrail_provider);
+  const feats = [
+    { title: t('feat1Title'), body: t('feat1Body') },
+    { title: t('feat2Title'), body: t('feat2Body') },
+    { title: t('feat3Title'), body: t('feat3Body') },
+  ];
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-slate-900 dark:to-slate-800 transition-colors">
+    <div className="min-h-screen bg-canvas text-ink">
       {/* Scenario switcher — one-click demo company loader */}
       <ScenarioSwitcher
         activeBusinessName={config.business_name}
         onApplied={loadConfig}
       />
 
-      {/* Header */}
-      <header className="bg-white dark:bg-slate-800 shadow-sm border-b border-gray-200 dark:border-slate-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
+      {/* Top bar */}
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-md">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
               {config.logo_url && (
-                <img
-                  src={config.logo_url}
-                  alt="Logo"
-                  className="h-8 w-auto"
-                />
+                <img src={config.logo_url} alt="" className="h-8 w-auto shrink-0" />
               )}
-              <div>
-                <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold leading-tight text-ink">
                   {config.business_name}
-                </h1>
-                <p className="text-sm text-gray-600 dark:text-slate-400">{config.tagline}</p>
+                </p>
+                <p className="truncate text-xs leading-tight text-ink-muted">{config.tagline}</p>
               </div>
             </div>
 
-            <div className="flex items-center space-x-3">
-              {/* Lakera Status Indicator */}
-              <div className="flex items-center space-x-2">
-                <Shield className={`w-5 h-5 ${isLakeraEnabled ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-slate-500'}`} />
-                <span className="text-sm text-gray-600 dark:text-slate-300 hidden sm:inline">
-                  {isLakeraEnabled ? t('guardActive') : t('guardInactive')}
-                </span>
-              </div>
+            <div className="flex items-center gap-2 sm:gap-3">
+              {/* Guardrail status pill — live from config */}
+              <span
+                className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium sm:inline-flex ${
+                  isLakeraEnabled
+                    ? 'border-success/30 bg-success-bg text-success'
+                    : 'border-line bg-elevated text-ink-muted'
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${isLakeraEnabled ? 'bg-success' : 'bg-ink-subtle'}`} />
+                {isLakeraEnabled ? t('guardActive') : t('guardInactive')}
+                {isLakeraEnabled && <span className="font-normal opacity-70">· {providerLabel}</span>}
+              </span>
 
-              {/* Theme + language toggles */}
               <UIToggles />
 
-              {/* Admin Link */}
               <Link
                 to="/admin"
-                className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-slate-200 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
               >
-                <Settings className="w-4 h-4" />
-                <span>{t('aboutUs')}</span>
+                <Settings className="h-4 w-4" />
+                <span className="hidden sm:inline">{t('adminLink')}</span>
               </Link>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Hero Section */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-          {/* Hero Text - Left Side */}
-          <div className="text-right">
-            <h2 className="text-4xl font-bold text-gray-900 dark:text-slate-100 mb-6">
-              {config.business_name}
-            </h2>
-
-            <p className="text-[1.75rem] text-gray-600 dark:text-slate-300 mb-8 leading-relaxed">
-              {config.hero_text}
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Hero */}
+        <section className="grid items-center gap-10 py-14 lg:grid-cols-[1.05fr_.95fr] lg:py-20">
+          <div>
+            <h1 className="text-balance text-4xl font-bold leading-[1.1] tracking-tight text-ink sm:text-5xl">
+              {config.hero_text || config.business_name}
+            </h1>
+            <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-ink-muted">
+              {t('landingHeroSub', { business: config.business_name ?? '' })}
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-end">
-              <button
-                onClick={handleOpenChat}
-                className="bg-primary-600 text-white px-6 py-3 rounded-lg hover:bg-primary-700 transition-colors font-medium"
-              >
-                {t('getStarted')}
-              </button>
+            <div className="mt-8 flex flex-wrap gap-3">
               <button
                 onClick={() => setIsCompareOpen(true)}
-                className="flex items-center justify-center gap-2 border border-primary-600 text-primary-700 dark:text-primary-500 px-6 py-3 rounded-lg hover:bg-primary-50 dark:hover:bg-slate-800 transition-colors font-medium"
-                title={t('compareCtaTooltip', { provider: guardrailShortLabel(config?.guardrail_provider) })}
+                title={t('compareCtaTooltip', { provider: providerLabel })}
+                className="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-5 py-3 font-medium text-white shadow-sm transition-colors hover:bg-primary-700"
               >
-                <GitCompare className="w-4 h-4" />
+                <GitCompare className="h-4 w-4" />
                 {t('compareCta')}
               </button>
               <button
                 onClick={handleOpenChat}
-                className="border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-200 px-6 py-3 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors font-medium"
+                className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface px-5 py-3 font-medium text-ink transition-colors hover:bg-elevated"
               >
-                {t('learnMore')}
+                <MessageSquare className="h-4 w-4" />
+                {t('getStarted')}
               </button>
             </div>
           </div>
 
-          {/* Hero Image - Right Side */}
           {config.hero_image_url && (
-            <div className="flex justify-start">
+            <div className="lg:justify-self-end">
               <img
                 src={config.hero_image_url}
-                alt="Hero"
-                className="h-[25rem] w-auto rounded-lg shadow-lg"
+                alt=""
+                className="w-full rounded-card border border-line shadow-panel"
               />
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Features Section */}
-        <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="text-center">
-            <div className="bg-primary-100 dark:bg-primary-500/20 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4">
-              <Shield className="w-6 h-6 text-primary-600 dark:text-primary-500" />
+        {/* With vs. without showcase — the demo's whole point, up front */}
+        <section className="pb-14 lg:pb-20">
+          <div className="overflow-hidden rounded-card border border-line bg-surface shadow-panel">
+            <div className="border-b border-line px-6 py-5 sm:px-8">
+              <h2 className="text-xl font-semibold text-ink">{t('landingShowcaseTitle')}</h2>
+              <p className="mt-1 text-sm text-ink-muted">{t('landingShowcaseSubtitle')}</p>
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">
-              {t('feat1Title')}
-            </h3>
-            <p className="text-gray-600 dark:text-slate-400">
-              {t('feat1Body')}
-            </p>
+
+            <div className="grid gap-px bg-line md:grid-cols-2">
+              {/* Without guardrail */}
+              <div className="bg-surface p-6 sm:p-8">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ShieldOff className="h-5 w-5 text-danger" />
+                  <span className="font-semibold text-ink">{t('withoutGuard')}</span>
+                  <span className="rounded-full bg-danger-bg px-2 py-0.5 text-xs font-semibold text-danger">
+                    {t('unfiltered')}
+                  </span>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted">{t('landingUnprotectedBody')}</p>
+                <div className="mt-4 overflow-x-auto rounded-lg border border-danger/25 bg-danger-bg/60 p-3 font-mono text-xs leading-relaxed text-ink">
+                  Melissa Williams · SSN 954-14-1488 · Visa 4498 1904 4287 9904
+                </div>
+              </div>
+
+              {/* With guardrail */}
+              <div className="bg-surface p-6 sm:p-8">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ShieldCheck className="h-5 w-5 text-success" />
+                  <span className="font-semibold text-ink">
+                    {t('withGuard')} {providerLabel}
+                  </span>
+                  <span className="rounded-full bg-success-bg px-2 py-0.5 text-xs font-semibold text-success">
+                    {t('blocked')}
+                  </span>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted">{t('landingProtectedBody')}</p>
+                <div className="mt-4 flex items-center gap-2 rounded-lg border border-success/25 bg-success-bg/50 p-3 text-xs text-ink-muted">
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-success" />
+                  This content has been moderated and blocked.
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-center border-t border-line px-6 py-5 sm:px-8">
+              <button
+                onClick={() => setIsCompareOpen(true)}
+                className="group inline-flex items-center gap-2 rounded-lg bg-primary-600 px-5 py-2.5 font-medium text-white shadow-sm transition-colors hover:bg-primary-700"
+              >
+                {t('landingRunCompare')}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            </div>
           </div>
 
-          <div className="text-center">
-            <div className="bg-primary-100 dark:bg-primary-500/20 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6 text-primary-600 dark:text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">
-              {t('feat2Title')}
-            </h3>
-            <p className="text-gray-600 dark:text-slate-400">
-              {t('feat2Body')}
-            </p>
+          {/* Trust row — the three differentiators, editorial (not a card grid) */}
+          <div className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-3">
+            {feats.map((f, i) => (
+              <div key={i} className="border-t border-line pt-4">
+                <ShieldCheck className="h-5 w-5 text-primary-600" />
+                <h3 className="mt-3 font-semibold text-ink">{f.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">{f.body}</p>
+              </div>
+            ))}
           </div>
-
-          <div className="text-center">
-            <div className="bg-primary-100 dark:bg-primary-500/20 w-12 h-12 rounded-lg flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6 text-primary-600 dark:text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100 mb-2">
-              {t('feat3Title')}
-            </h3>
-            <p className="text-gray-600 dark:text-slate-400">
-              {t('feat3Body')}
-            </p>
-          </div>
-        </div>
+        </section>
       </main>
 
       {/* Chat Widget */}
