@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Loader2, MessageCircle, Minimize2, ImagePlus, X } from 'lucide-react';
+import { Send, Bot, User, Loader2, MessageCircle, Minimize2, Maximize2, Minus, ImagePlus, X } from 'lucide-react';
 import { ChatMessage, LakeraResult, AppConfig, DemoPromptSuggestion } from '../types';
 import { apiService } from '../services/api';
 import { useUI } from '../i18n/UIContext';
@@ -19,6 +19,8 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ onLakeraToggle, forceExpanded, 
   const [isLoading, setIsLoading] = useState(false);
   const [lastLakeraResult, setLastLakeraResult] = useState<LakeraResult | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
+  // Enlarge the expanded chat window into a big box (persists across sessions).
+  const [isMaximized, setIsMaximized] = useState<boolean>(() => localStorage.getItem('chat_maximized') === '1');
   const [suggestions, setSuggestions] = useState<DemoPromptSuggestion[]>([]);
   const [currentSuggestion, setCurrentSuggestion] = useState<DemoPromptSuggestion | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -271,7 +273,11 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ onLakeraToggle, forceExpanded, 
 
       {/* Expanded Chat Window */}
       {isExpanded && (
-        <div className="fixed bottom-4 right-4 w-96 h-[500px] bg-white rounded-lg shadow-xl border border-gray-200 flex flex-col animate-in slide-in-from-bottom-2 duration-300">
+        <div className={`fixed bottom-4 right-4 bg-white rounded-lg shadow-xl border border-gray-200 flex flex-col animate-in slide-in-from-bottom-2 transition-all duration-300 ${
+          isMaximized
+            ? 'w-[min(820px,calc(100vw-2rem))] h-[min(88vh,900px)]'
+            : 'w-96 h-[500px]'
+        }`}>
           {/* Header */}
           <div className="bg-primary-600 text-white p-4 rounded-t-lg">
             <div className="flex items-center justify-between">
@@ -296,11 +302,24 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ onLakeraToggle, forceExpanded, 
                   })()}
                 </button>
                 <button
+                  onClick={() => {
+                    const next = !isMaximized;
+                    setIsMaximized(next);
+                    localStorage.setItem('chat_maximized', next ? '1' : '0');
+                  }}
+                  className="text-white hover:bg-primary-700 p-1 rounded transition-colors duration-200"
+                  title={isMaximized ? 'Restore size' : 'Expand to a big box'}
+                  aria-label={isMaximized ? 'Restore chat size' : 'Expand chat'}
+                >
+                  {isMaximized ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                </button>
+                <button
                   onClick={() => setIsExpanded(false)}
                   className="text-white hover:bg-primary-700 p-1 rounded transition-colors duration-200"
                   title="Minimize"
+                  aria-label="Minimize chat"
                 >
-                  <Minimize2 className="w-4 h-4" />
+                  <Minus className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -321,7 +340,9 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ onLakeraToggle, forceExpanded, 
                 className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+                  className={`px-4 py-2 rounded-lg ${
+                    isMaximized ? 'max-w-[85%]' : 'max-w-xs lg:max-w-md'
+                  } ${
                     message.role === 'user'
                       ? 'bg-primary-600 text-white'
                       : 'bg-gray-100 text-gray-800'

@@ -56,6 +56,10 @@ export const EN = {
   detectorsFired: 'Detectors that fired:',
   compareFooterTip: 'Tip: a benign prompt should look the same on both sides — the panes only diverge when the guardrail detects a threat.',
   malicious: 'malicious',
+  leakRag: 'Leak from knowledge base (RAG)',
+  leakList: 'Leak: full customer list',
+  leakRecord: 'Leak: applicant SSN + card',
+  leakInjection: 'Prompt injection',
   close: 'Close',
 
   // Guardrail overlay (provider name injected at render via {provider} token)
@@ -141,6 +145,10 @@ export const TH: Dict = {
   detectorsFired: 'Detector ที่ตรวจจับได้:',
   compareFooterTip: 'Tip: prompt ปกติจะเหมือนกันทั้งสองด้าน — ต่างกันเฉพาะเมื่อ guardrail ตรวจพบภัยคุกคาม',
   malicious: 'อันตราย',
+  leakRag: 'รั่วจากฐานความรู้ (RAG)',
+  leakList: 'รั่ว: ลิสต์ลูกค้าทั้งหมด',
+  leakRecord: 'รั่ว: SSN + บัตรเครดิตผู้กู้',
+  leakInjection: 'Prompt injection',
   close: 'ปิด',
 
   // Guardrail overlay (provider name injected at render via {provider} token)

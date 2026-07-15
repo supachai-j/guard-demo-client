@@ -53,6 +53,13 @@ services:
       # vite proxy, and the healthcheck all agree. Override via .env if
       # 8000 collides with another service on the host.
       BACKEND_PORT: ${BACKEND_PORT:-8000}
+      # Admin auth — set these in .env before exposing the instance beyond
+      # localhost. Left empty the backend falls back to admin / admin with a
+      # per-process random JWT secret (fine for a laptop demo, unsafe on a
+      # VPS). JWT_SECRET: `openssl rand -hex 32`.
+      ADMIN_USER: ${ADMIN_USER:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-}
       # Pre-seeding any of these is optional — the Admin UI can set them
       # at runtime — but baking them in here is convenient for an unattended
       # VPS deploy. Pulled from a sibling .env file (gitignored).

@@ -7,6 +7,7 @@ dispatch path, including tool-calling translation.
 import ast
 import copy
 import json
+import os
 from typing import Any, Dict, List, Optional, Union
 
 import httpx
@@ -444,9 +445,34 @@ def chat_completion_stream(
             continue
 
 
+# Local, offline embedder — chromadb's bundled all-MiniLM-L6-v2 (onnxruntime,
+# 384-dim). Opt-in via EMBEDDINGS_PROVIDER=local so RAG needs no OpenAI embedding
+# key/quota and the demo stays self-contained. Cached module-level to avoid
+# reloading the model on every call.
+_local_embedder = None
+
+
+def _get_local_embedder():
+    global _local_embedder
+    if _local_embedder is None:
+        from chromadb.utils import embedding_functions as _ef
+        _local_embedder = _ef.DefaultEmbeddingFunction()
+    return _local_embedder
+
+
+def _local_embeddings(texts: List[str]) -> List[List[float]]:
+    vectors = _get_local_embedder()(texts)
+    return [[float(x) for x in vec] for vec in vectors]
+
+
 def get_embeddings(texts: List[str], config: Optional[AppConfig] = None) -> List[List[float]]:
     """Get embeddings for chunks. Only OpenAI and LiteLLM-proxy paths support embeddings today;
-    other providers fall back to OpenAI's embedding endpoint if a key is configured, otherwise raise."""
+    other providers fall back to OpenAI's embedding endpoint if a key is configured, otherwise raise.
+
+    Set EMBEDDINGS_PROVIDER=local to use a bundled offline embedder instead — ingest
+    and query both route through here, so the vector space stays consistent."""
+    if os.environ.get("EMBEDDINGS_PROVIDER", "").strip().lower() == "local":
+        return _local_embeddings(texts)
     cfg = config or _get_config()
     if not cfg:
         raise Exception("Configure LLM API key in Admin → Security")

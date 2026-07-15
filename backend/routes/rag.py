@@ -138,14 +138,25 @@ async def upload_file(file: UploadFile = File(...), db: Session = Depends(get_db
         upload_dir = "uploads"
         os.makedirs(upload_dir, exist_ok=True)
 
+        # Sanitize the client-supplied filename — never trust file.filename as a
+        # path component. Strip any directory parts to prevent path traversal
+        # (e.g. "../backend/main.py" or an absolute path escaping upload_dir).
+        safe_name = os.path.basename(file.filename or "")
+        if not safe_name or safe_name in (".", ".."):
+            raise HTTPException(status_code=400, detail="Invalid file name")
+
         # Save file
-        file_path = os.path.join(upload_dir, file.filename)
+        file_path = os.path.join(upload_dir, safe_name)
+        # Defense in depth: confirm the resolved path stays inside upload_dir.
+        upload_root = os.path.realpath(upload_dir)
+        if os.path.commonpath([upload_root, os.path.realpath(file_path)]) != upload_root:
+            raise HTTPException(status_code=400, detail="Invalid file path")
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
         # Ingest file into RAG
         source_meta = {
-            "name": file.filename,
+            "name": safe_name,
             "source_type": "uploaded",
             "file_path": file_path,
             "mimetype": file.content_type,
@@ -153,7 +164,7 @@ async def upload_file(file: UploadFile = File(...), db: Session = Depends(get_db
 
         result = await rag.ingest_file(file_path, file.content_type, source_meta, db)
 
-        return {"message": "File uploaded and ingested successfully", "filename": file.filename, "result": result}
+        return {"message": "File uploaded and ingested successfully", "filename": safe_name, "result": result}
 
     except HTTPException:
         raise
