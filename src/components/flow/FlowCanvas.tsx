@@ -22,10 +22,12 @@ interface Props {
   /** Persisted positions (config.flow_layout) so a saved arrangement travels. */
   layout?: Partial<Record<NodeKind, { x: number; y: number }>>;
   onNodeClick?: (kind: NodeKind) => void;
+  /** Fired on drag-stop with every node's current position (edit mode only). */
+  onLayoutChange?: (layout: Record<NodeKind, { x: number; y: number }>) => void;
   className?: string;
 }
 
-const FlowCanvasInner: React.FC<Props> = ({ config, live = null, mode = 'view', layout, onNodeClick }) => {
+const FlowCanvasInner: React.FC<Props> = ({ config, live = null, mode = 'view', layout, onNodeClick, onLayoutChange }) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(buildNodes(config, live, layout));
   const [edges, setEdges, onEdgesChange] = useEdgesState(buildEdges(config, live));
 
@@ -51,6 +53,12 @@ const FlowCanvasInner: React.FC<Props> = ({ config, live = null, mode = 'view', 
       onNodesChange={onNodesChange}
       onEdgesChange={onEdgesChange}
       onNodeClick={(_, node) => onNodeClick?.(node.id as NodeKind)}
+      onNodeDragStop={() => {
+        if (!onLayoutChange) return;
+        const map = {} as Record<NodeKind, { x: number; y: number }>;
+        for (const n of nodes) map[n.id as NodeKind] = { x: Math.round(n.position.x), y: Math.round(n.position.y) };
+        onLayoutChange(map);
+      }}
       nodeTypes={nodeTypes}
       fitView
       minZoom={0.4}

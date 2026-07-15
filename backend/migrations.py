@@ -137,6 +137,9 @@ _MIGRATIONS = [
     # keeping the §4.3.14 image-injection pre-scan working on a vision
     # model.
     Migration("app_config", "ocr_model", "VARCHAR"),
+    # Saved data-plane diagram layout (Overview tab). JSON object of node id ->
+    # {x, y}. null = built-in default layout. Not a secret; returned publicly.
+    Migration("app_config", "flow_layout", "TEXT"),
 ]
 
 

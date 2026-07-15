@@ -1,16 +1,29 @@
-import React, { useState } from 'react';
-import { Send, Loader2, ShieldAlert, Activity, Radio } from 'lucide-react';
-import { AppConfig } from '../../types';
+import React, { useEffect, useRef, useState } from 'react';
+import { Send, Loader2, ShieldAlert, Activity, Radio, RotateCcw, Check } from 'lucide-react';
+import { AppConfig, AppConfigUpdate } from '../../types';
 import { apiService } from '../../services/api';
 import { useUI } from '../../i18n/UIContext';
 import { guardrailShortLabel } from '../../i18n/guardrailLabel';
 import { FlowCanvas } from './FlowCanvas';
 import { useLiveFlow } from './useLiveFlow';
 import { NodeKind } from './pipeline';
+import NodeConfigDrawer from './NodeConfigDrawer';
+
+type Layout = Partial<Record<NodeKind, { x: number; y: number }>>;
+
+function parseLayout(raw?: string | null): Layout | undefined {
+  if (!raw) return undefined;
+  try {
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj === 'object') return obj as Layout;
+  } catch { /* malformed — fall back to the default layout */ }
+  return undefined;
+}
 
 interface Props {
   config: AppConfig;
-  onNodeClick?: (kind: NodeKind) => void;
+  onConfigUpdate: (u: Partial<AppConfigUpdate>) => Promise<void>;
+  onNavigate: (tab: string) => void;
 }
 
 const FIRE_PRESETS = [
@@ -22,11 +35,48 @@ const FIRE_PRESETS = [
   },
 ];
 
-const OverviewPanel: React.FC<Props> = ({ config, onNodeClick }) => {
+const OverviewPanel: React.FC<Props> = ({ config, onConfigUpdate, onNavigate }) => {
   const { t } = useUI();
   const { live, feed, stats, connected, pulse } = useLiveFlow();
   const [prompt, setPrompt] = useState('');
   const [firing, setFiring] = useState(false);
+
+  // Editable topology: which node's inspector is open, the current layout, and a
+  // key we bump to force the canvas to re-seed from defaults on reset.
+  const [selectedNode, setSelectedNode] = useState<NodeKind | null>(null);
+  const [layout, setLayout] = useState<Layout | undefined>(() => parseLayout(config.flow_layout));
+  const [canvasKey, setCanvasKey] = useState(0);
+  const [layoutStatus, setLayoutStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const savedTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => () => { clearTimeout(saveTimer.current); clearTimeout(savedTimer.current); }, []);
+
+  // Persist a dragged arrangement to config.flow_layout (debounced, no toast —
+  // it's a background nicety, unlike the node-config edits which do toast).
+  const saveLayout = (next: Record<NodeKind, { x: number; y: number }>) => {
+    setLayout(next);
+    setLayoutStatus('saving');
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => {
+      try {
+        await apiService.updateConfig({ flow_layout: JSON.stringify(next) });
+        setLayoutStatus('saved');
+        clearTimeout(savedTimer.current);
+        savedTimer.current = setTimeout(() => setLayoutStatus('idle'), 1800);
+      } catch {
+        setLayoutStatus('idle');
+      }
+    }, 700);
+  };
+
+  const resetLayout = () => {
+    clearTimeout(saveTimer.current);
+    setLayout(undefined);
+    setCanvasKey((k) => k + 1); // remount → re-seed from the built-in layout
+    setLayoutStatus('idle');
+    apiService.updateConfig({ flow_layout: null }).catch(() => { /* best effort */ });
+  };
 
   const blockRate = stats.total ? Math.round((stats.blocked / stats.total) * 100) : 0;
 
@@ -87,8 +137,36 @@ const OverviewPanel: React.FC<Props> = ({ config, onNodeClick }) => {
         ))}
       </div>
 
+      {/* Diagram toolbar */}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-ink-subtle">{t('overviewLayoutHint')}</p>
+        <div className="flex items-center gap-3">
+          {layoutStatus === 'saved' && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
+              <Check className="h-3.5 w-3.5" /> {t('overviewLayoutSaved')}
+            </span>
+          )}
+          <button
+            onClick={resetLayout}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:bg-elevated hover:text-ink"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            {t('overviewResetLayout')}
+          </button>
+        </div>
+      </div>
+
       {/* Diagram */}
-      <FlowCanvas config={config} live={live} mode="edit" onNodeClick={onNodeClick} className="h-[440px] w-full" />
+      <FlowCanvas
+        key={canvasKey}
+        config={config}
+        live={live}
+        mode="edit"
+        layout={layout}
+        onLayoutChange={saveLayout}
+        onNodeClick={(k) => setSelectedNode(k)}
+        className="h-[440px] w-full"
+      />
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         {/* Click-to-fire */}
@@ -153,6 +231,14 @@ const OverviewPanel: React.FC<Props> = ({ config, onNodeClick }) => {
           )}
         </div>
       </div>
+
+      <NodeConfigDrawer
+        node={selectedNode}
+        config={config}
+        onConfigUpdate={onConfigUpdate}
+        onNavigate={onNavigate}
+        onClose={() => setSelectedNode(null)}
+      />
     </div>
   );
 };

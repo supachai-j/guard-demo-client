@@ -576,7 +576,11 @@ const AdminConsole: React.FC = () => {
             )
           )}
           {activeTab === 'overview' && config && (
-            <OverviewPanel config={config} />
+            <OverviewPanel
+              config={config}
+              onConfigUpdate={handleConfigUpdate}
+              onNavigate={(tab) => setActiveTab(tab as TabType)}
+            />
           )}
 
           {activeTab === 'setup' && (
