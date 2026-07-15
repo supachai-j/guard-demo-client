@@ -11,7 +11,7 @@ import DemoPromptManager from '../components/DemoPromptManager';
 import UIToggles from '../components/UIToggles';
 import ThreatLab from '../components/ThreatLab';
 import Playground from '../components/Playground';
-import { FlowCanvas } from '../components/flow/FlowCanvas';
+import OverviewPanel from '../components/flow/OverviewPanel';
 import { useUI } from '../i18n/UIContext';
 import { useAuth } from '../auth/AuthContext';
 import { LogOut } from 'lucide-react';
@@ -576,13 +576,7 @@ const AdminConsole: React.FC = () => {
             )
           )}
           {activeTab === 'overview' && config && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-lg font-semibold text-ink">{t('overviewTitle')}</h2>
-                <p className="mt-1 text-sm text-ink-muted">{t('overviewSubtitle')}</p>
-              </div>
-              <FlowCanvas config={config} mode="edit" className="h-[480px] w-full" />
-            </div>
+            <OverviewPanel config={config} />
           )}
 
           {activeTab === 'setup' && (
