@@ -28,8 +28,10 @@ export const PipelineNode: React.FC<NodeProps<PipeNode>> = ({ data }) => {
 
   return (
     <div
-      className={`w-[190px] rounded-card border-2 bg-surface px-3.5 py-3 shadow-sm transition-colors ${s.ring} ${
+      className={`w-[190px] rounded-card border-2 bg-surface px-3.5 py-3 shadow-sm transition-all ${s.ring} ${
         data.state === 'blocked' ? 'bg-danger-bg/50' : ''
+      } ${data.editable ? 'cursor-pointer hover:shadow-pop' : ''} ${
+        data.selected ? 'ring-2 ring-primary-500 ring-offset-2 ring-offset-canvas' : ''
       }`}
     >
       {/* Edge handles — left target / right source, plus a bottom pair for the

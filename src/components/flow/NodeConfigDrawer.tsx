@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X, Monitor, ShieldCheck, Database, Wrench, Bot, ScrollText,
   ArrowUpRight, Loader2, LucideIcon,
@@ -33,10 +33,15 @@ const NodeConfigDrawer: React.FC<Props> = ({ node, config, onConfigUpdate, onNav
   const { t } = useUI();
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   // Enter transition: mount at translate-x-full, slide in on the next frame.
+  // Move keyboard focus into the drawer so Tab/Escape work from the start.
   useEffect(() => {
-    const id = requestAnimationFrame(() => setShown(!!node));
+    const id = requestAnimationFrame(() => {
+      setShown(!!node);
+      if (node) closeRef.current?.focus();
+    });
     return () => cancelAnimationFrame(id);
   }, [node]);
 
@@ -103,6 +108,7 @@ const NodeConfigDrawer: React.FC<Props> = ({ node, config, onConfigUpdate, onNav
             <p className="truncate text-xs text-ink-muted">{subtitle}</p>
           </div>
           <button
+            ref={closeRef}
             onClick={onClose}
             className="shrink-0 rounded-md p-1 text-ink-subtle hover:bg-elevated hover:text-ink"
             aria-label="Close"

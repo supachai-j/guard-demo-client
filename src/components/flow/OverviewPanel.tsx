@@ -91,7 +91,7 @@ const OverviewPanel: React.FC<Props> = ({ config, onConfigUpdate, onNavigate }) 
       label: t('overviewStatActive'),
       value: config.openai_model || '—',
       sub: config.lakera_enabled ? `${guardrailShortLabel(config.guardrail_provider)} on` : t('guardInactive'),
-      good: !!config.lakera_enabled,
+      subDanger: !config.lakera_enabled,
     },
   ];
 
@@ -115,13 +115,13 @@ const OverviewPanel: React.FC<Props> = ({ config, onConfigUpdate, onNavigate }) 
             <p className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{tile.label}</p>
             <p
               className={`mt-1.5 truncate text-2xl font-semibold ${
-                tile.danger ? 'text-danger' : tile.good ? 'text-ink' : 'text-ink'
+                tile.danger ? 'text-danger' : 'text-ink'
               } ${tile.mono ? 'font-mono' : ''}`}
               title={String(tile.value)}
             >
               {tile.value}
             </p>
-            <p className="mt-0.5 truncate text-xs text-ink-muted">{tile.sub}</p>
+            <p className={`mt-0.5 truncate text-xs ${tile.subDanger ? 'text-danger' : 'text-ink-muted'}`}>{tile.sub}</p>
           </div>
         ))}
       </div>
@@ -152,6 +152,7 @@ const OverviewPanel: React.FC<Props> = ({ config, onConfigUpdate, onNavigate }) 
         live={live}
         mode="edit"
         layout={layout}
+        selectedId={selectedNode}
         onLayoutChange={saveLayout}
         onNodeClick={(k) => setSelectedNode(k)}
         className="h-[440px] w-full"

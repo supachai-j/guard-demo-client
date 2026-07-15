@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -11,7 +11,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import { AppConfig } from '../../types';
 import { PipelineNode } from './PipelineNode';
-import { buildNodes, buildEdges, LiveState, NodeKind } from './pipeline';
+import { buildNodes, buildEdges, LiveState, NodeKind, PipeNode } from './pipeline';
 
 const nodeTypes = { pipeline: PipelineNode };
 
@@ -24,17 +24,33 @@ interface Props {
   onNodeClick?: (kind: NodeKind) => void;
   /** Fired on drag-stop with every node's current position (edit mode only). */
   onLayoutChange?: (layout: Record<NodeKind, { x: number; y: number }>) => void;
+  /** The node whose inspector is open, so it can render as selected. */
+  selectedId?: NodeKind | null;
   className?: string;
 }
 
-const FlowCanvasInner: React.FC<Props> = ({ config, live = null, mode = 'view', layout, onNodeClick, onLayoutChange }) => {
-  const [nodes, setNodes, onNodesChange] = useNodesState(buildNodes(config, live, layout));
+const FlowCanvasInner: React.FC<Props> = ({ config, live = null, mode = 'view', layout, selectedId = null, onNodeClick, onLayoutChange }) => {
+  const editable = mode === 'edit';
+
+  // Stamp per-render interaction hints onto node data (clickable in edit mode,
+  // and which node's inspector is open) so PipelineNode can style them.
+  const decorate = useCallback(
+    (list: PipeNode[]): PipeNode[] =>
+      list.map((n) => ({
+        ...n,
+        selectable: editable,
+        data: { ...n.data, editable, selected: n.id === selectedId },
+      })),
+    [editable, selectedId],
+  );
+
+  const [nodes, setNodes, onNodesChange] = useNodesState(decorate(buildNodes(config, live, layout)));
   const [edges, setEdges, onEdgesChange] = useEdgesState(buildEdges(config, live));
 
-  // Re-derive node data + edges when config or the live signal changes, but keep
-  // any positions the operator has dragged (edit mode).
+  // Re-derive node data + edges when config, the live signal, or the selection
+  // changes, but keep any positions the operator has dragged (edit mode).
   useEffect(() => {
-    const fresh = buildNodes(config, live, layout);
+    const fresh = decorate(buildNodes(config, live, layout));
     setNodes((prev) =>
       fresh.map((n) => {
         const existing = prev.find((p) => p.id === n.id);
@@ -42,9 +58,7 @@ const FlowCanvasInner: React.FC<Props> = ({ config, live = null, mode = 'view', 
       }),
     );
     setEdges(buildEdges(config, live));
-  }, [config, live, layout, setNodes, setEdges]);
-
-  const editable = mode === 'edit';
+  }, [config, live, layout, decorate, setNodes, setEdges]);
 
   return (
     <ReactFlow
@@ -65,7 +79,7 @@ const FlowCanvasInner: React.FC<Props> = ({ config, live = null, mode = 'view', 
       proOptions={{ hideAttribution: true }}
       nodesDraggable={editable}
       nodesConnectable={false}
-      elementsSelectable
+      elementsSelectable={editable}
       panOnDrag={editable}
       zoomOnScroll={editable}
       defaultEdgeOptions={{ style: { stroke: 'rgb(var(--border-strong))', strokeWidth: 1.5 } }}

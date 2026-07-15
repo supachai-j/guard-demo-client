@@ -23,6 +23,10 @@ export interface PipeNodeData {
   subtitle?: string;
   metric?: string;
   state: NodeState;
+  // Set by FlowCanvas per render: whether the node is clickable (edit mode)
+  // and whether its inspector is currently open.
+  editable?: boolean;
+  selected?: boolean;
   // Index signature keeps React Flow's Node<data> generic happy.
   [key: string]: unknown;
 }
