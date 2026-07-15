@@ -11,16 +11,17 @@ import DemoPromptManager from '../components/DemoPromptManager';
 import UIToggles from '../components/UIToggles';
 import ThreatLab from '../components/ThreatLab';
 import Playground from '../components/Playground';
+import { FlowCanvas } from '../components/flow/FlowCanvas';
 import { useUI } from '../i18n/UIContext';
 import { useAuth } from '../auth/AuthContext';
 import { LogOut } from 'lucide-react';
 
-type TabType = 'setup' | 'branding' | 'llm' | 'rag' | 'rag-scanning' | 'tools' | 'security' | 'providers' | 'prompts' | 'threat-lab' | 'playground' | 'export';
+type TabType = 'overview' | 'setup' | 'branding' | 'llm' | 'rag' | 'rag-scanning' | 'tools' | 'security' | 'providers' | 'prompts' | 'threat-lab' | 'playground' | 'export';
 
 const AdminConsole: React.FC = () => {
   const { t } = useUI();
   const { user, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabType>('setup');
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -393,6 +394,7 @@ const AdminConsole: React.FC = () => {
   };
 
   const tabs: { id: TabType; label: string; notificationCount?: number }[] = [
+    { id: 'overview', label: t('tabOverview') },
     { id: 'setup', label: t('tabSetup') },
     { id: 'branding', label: t('tabBranding') },
     { id: 'llm', label: t('tabLLM') },
@@ -411,7 +413,7 @@ const AdminConsole: React.FC = () => {
   // mental model: what they show, what powers the AI, what feeds it, and data.
   const tabById = Object.fromEntries(tabs.map((tab) => [tab.id, tab])) as Record<TabType, typeof tabs[number]>;
   const navGroups: { label: string; items: TabType[] }[] = [
-    { label: t('navGroupDemo'), items: ['setup', 'branding', 'playground', 'threat-lab'] },
+    { label: t('navGroupDemo'), items: ['overview', 'setup', 'branding', 'playground', 'threat-lab'] },
     { label: t('navGroupAI'), items: ['providers', 'llm', 'security'] },
     { label: t('navGroupKnowledge'), items: ['rag', 'rag-scanning', 'tools', 'prompts'] },
     { label: t('navGroupData'), items: ['export'] },
@@ -573,6 +575,16 @@ const AdminConsole: React.FC = () => {
               </div>
             )
           )}
+          {activeTab === 'overview' && config && (
+            <div className="space-y-5">
+              <div>
+                <h2 className="text-lg font-semibold text-ink">{t('overviewTitle')}</h2>
+                <p className="mt-1 text-sm text-ink-muted">{t('overviewSubtitle')}</p>
+              </div>
+              <FlowCanvas config={config} mode="edit" className="h-[480px] w-full" />
+            </div>
+          )}
+
           {activeTab === 'setup' && (
             <div className="space-y-6">
               <h2 className="text-lg font-semibold text-gray-900">Setup Instructions</h2>
