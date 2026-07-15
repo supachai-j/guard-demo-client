@@ -6,19 +6,8 @@ import { useUI } from '../../i18n/UIContext';
 import { guardrailShortLabel } from '../../i18n/guardrailLabel';
 import { FlowCanvas } from './FlowCanvas';
 import { useLiveFlow } from './useLiveFlow';
-import { NodeKind } from './pipeline';
+import { FlowLayout, NodeKind, parseFlowLayout } from './pipeline';
 import NodeConfigDrawer from './NodeConfigDrawer';
-
-type Layout = Partial<Record<NodeKind, { x: number; y: number }>>;
-
-function parseLayout(raw?: string | null): Layout | undefined {
-  if (!raw) return undefined;
-  try {
-    const obj = JSON.parse(raw);
-    if (obj && typeof obj === 'object') return obj as Layout;
-  } catch { /* malformed — fall back to the default layout */ }
-  return undefined;
-}
 
 interface Props {
   config: AppConfig;
@@ -44,7 +33,7 @@ const OverviewPanel: React.FC<Props> = ({ config, onConfigUpdate, onNavigate }) 
   // Editable topology: which node's inspector is open, the current layout, and a
   // key we bump to force the canvas to re-seed from defaults on reset.
   const [selectedNode, setSelectedNode] = useState<NodeKind | null>(null);
-  const [layout, setLayout] = useState<Layout | undefined>(() => parseLayout(config.flow_layout));
+  const [layout, setLayout] = useState<FlowLayout | undefined>(() => parseFlowLayout(config.flow_layout));
   const [canvasKey, setCanvasKey] = useState(0);
   const [layoutStatus, setLayoutStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();

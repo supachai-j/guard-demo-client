@@ -6,6 +6,7 @@ import LakeraOverlay from '../components/LakeraOverlay';
 import ScenarioSwitcher from '../components/ScenarioSwitcher';
 import CompareDialog from '../components/CompareDialog';
 import UIToggles from '../components/UIToggles';
+import DemoDataPlane from '../components/flow/DemoDataPlane';
 import { AppConfig } from '../types';
 import { apiService } from '../services/api';
 import { useUI } from '../i18n/UIContext';
@@ -223,6 +224,10 @@ const LandingPage: React.FC = () => {
             ))}
           </div>
         </section>
+
+        {/* Live, read-only view of the request pipeline — animates off the
+            visitor's own Compare / Chat activity via flowBus. */}
+        <DemoDataPlane config={config} />
       </main>
 
       {/* Chat Widget */}

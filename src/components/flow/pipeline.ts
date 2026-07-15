@@ -56,10 +56,23 @@ const LAYOUT: Record<NodeKind, { x: number; y: number }> = {
   audit: { x: 1250, y: 240 },
 };
 
+export type FlowLayout = Partial<Record<NodeKind, { x: number; y: number }>>;
+
+// Parse config.flow_layout (a JSON string of node id -> {x, y}). Returns
+// undefined for null/empty/malformed so callers fall back to the default LAYOUT.
+export function parseFlowLayout(raw?: string | null): FlowLayout | undefined {
+  if (!raw) return undefined;
+  try {
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj === 'object') return obj as FlowLayout;
+  } catch { /* malformed — use the default layout */ }
+  return undefined;
+}
+
 export function buildNodes(
   config: AppConfig,
   live: LiveState | null,
-  layout?: Partial<Record<NodeKind, { x: number; y: number }>>,
+  layout?: FlowLayout,
 ): PipeNode[] {
   const guardOn = !!config.lakera_enabled;
   const guardState: NodeState = !guardOn
