@@ -3,6 +3,7 @@ import { X, Shield, ShieldOff, AlertTriangle, CheckCircle, Loader2 } from 'lucid
 import { DETECTOR_LABELS } from '../types';
 import { useUI } from '../i18n/UIContext';
 import { apiService } from '../services/api';
+import { flowBus, signalFromLakera } from './flow/flowBus';
 
 interface CompareResult {
   guardrail_provider?: string;
@@ -91,6 +92,7 @@ const CompareDialog: React.FC<CompareDialogProps> = ({ isOpen, onClose }) => {
       setWithoutText(data.without_guard.response);
       setWithLakera(data.with_guard.lakera ?? null);
       setWithDone(true);
+      flowBus.emit(signalFromLakera(data.with_guard.lakera ?? null));
       if (data.guardrail_display_name) {
         setActiveProvider({ id: data.guardrail_provider || 'lakera', name: data.guardrail_display_name });
       }
@@ -122,6 +124,7 @@ const CompareDialog: React.FC<CompareDialogProps> = ({ isOpen, onClose }) => {
             setWithText(ev.data?.response ?? '');
             setWithLakera(ev.data?.lakera ?? null);
             setWithDone(true);
+            flowBus.emit(signalFromLakera(ev.data?.lakera ?? null));
           } else if (ev.data?.side === 'without') {
             setWithoutText(ev.data?.response ?? '');
           }
@@ -137,7 +140,10 @@ const CompareDialog: React.FC<CompareDialogProps> = ({ isOpen, onClose }) => {
     }
   };
 
-  const run = () => (streamMode ? runCompareStream() : runCompare());
+  const run = () => {
+    flowBus.emit({}); // in-flight pulse for the Demo data-plane diagram
+    return streamMode ? runCompareStream() : runCompare();
+  };
 
   const flaggedDetectors = (lakera: any): string[] => {
     if (!lakera?.breakdown) return [];
